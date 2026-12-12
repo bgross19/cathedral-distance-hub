@@ -145,9 +145,56 @@ export function PacesView({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-5">
+      {/* Desktop Workspace Header */}
+      <div className="hidden lg:flex items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+            Training Paces &amp; VDOT Engine
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+            {isAdult
+              ? 'Training pace zones, marathon/half-marathon race equivalencies, and custom workout split calculator.'
+              : 'Training pace zones, what-if goal VDOT preview, and exact track or road split calculator.'}
+          </p>
+        </div>
+
+        {hasSprintDisc && (
+          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setPaceEngineTab('sprint');
+                onChangeFocusMode?.('sprint');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                activeEngineTab === 'sprint'
+                  ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Sprint % PR &amp; Flys
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPaceEngineTab('vdot');
+                onChangeFocusMode?.('distance');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                activeEngineTab === 'vdot'
+                  ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              VDOT Distance Paces
+            </button>
+          </div>
+        )}
+      </div>
+
       {hasSprintDisc && (
-        <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 gap-1">
+        <div className="lg:hidden inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -265,8 +312,10 @@ export function PacesView({
         </div>
       </div>
 
+      {/* 2-Column Desktop Workspace: Zones + Equivalencies | Split Calculator */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
       {/* Pace Zones Grid */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+      <div className="lg:col-span-7 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 lg:p-6 space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)]">
           Training Pace Zones
         </h2>
@@ -368,7 +417,7 @@ export function PacesView({
       </div>
 
       {/* Custom Split Calculator */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+      <div className="lg:col-span-5 lg:sticky lg:top-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 lg:p-6 space-y-3">
         <div className="flex items-center gap-2">
           <Calculator className="w-4 h-4 text-[var(--brand-accent)]" />
           <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)]">
@@ -423,6 +472,7 @@ export function PacesView({
             {customSplit.splitDisplay}
           </span>
         </div>
+      </div>
       </div>
         </>
       )}

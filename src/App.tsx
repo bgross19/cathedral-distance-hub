@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   Lock,
   Moon,
+  Plus,
   RefreshCw,
   Settings as SettingsIcon,
   ShieldAlert,
@@ -29,7 +30,12 @@ import {
 import { DEMO_PROGRAM_SETTINGS, buildDemoDataset } from './data/demoSeed';
 import { LATEST_RELEASE } from './data/releases';
 import { resolveAdultWorkoutPrescription } from './engine/adultPlanner';
-import { estimatePrescribedMinutesAndMiles, resolveGroupPrescription } from './engine/schedule';
+import {
+  computeNextGoalRaceCountdown,
+  estimatePrescribedMinutesAndMiles,
+  resolveGroupPrescription,
+} from './engine/schedule';
+import { getBandDisplayName } from './lib/groupColors';
 import {
   estimatePrescribedSprintMeters,
   extractAthleteSprintPrs,
@@ -2106,6 +2112,17 @@ export default function App() {
   ).length;
   const coachAlertCount = unackedCount + pendingJoinRequests.length;
   const isCoachWorkspaceView = isCoach && (activeTab === 'coach' || activeTab === 'settings');
+  const athleteGoalRaceCountdown = useMemo(
+    () =>
+      isAdultMode
+        ? computeNextGoalRaceCountdown(programEvents, currentAthlete.id, todayIso)
+        : null,
+    [isAdultMode, programEvents, currentAthlete.id, todayIso]
+  );
+  const currentGroupLabel = useMemo(
+    () => getBandDisplayName(currentAthlete.trainingGroup, teamSettings.trainingBands),
+    [currentAthlete.trainingGroup, teamSettings.trainingBands]
+  );
   const athleteMetricBadge = isCurrentAthleteSprintOnly
     ? currentAthleteSprintPrs.primaryPr
       ? `${currentAthleteSprintPrs.primaryPr.distance} ${currentAthleteSprintPrs.primaryPr.formattedTime}`
@@ -2308,13 +2325,9 @@ export default function App() {
     (enabledDisciplines.length > 1 || enabledDisciplines.some((d) => d !== 'distance'));
 
   return (
-    <div
-      className={`min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] ${
-        isCoachWorkspaceView ? 'pb-24 lg:pb-8 lg:pl-64 print:pl-0' : 'pb-24'
-      }`}
-    >
-      {/* Coach Desktop Left Sidebar */}
-      {isCoachWorkspaceView && (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-24 lg:pb-8 lg:pl-64 print:pl-0">
+      {/* Desktop Left Sidebar: Coach Studio vs Athlete / Runner Studio */}
+      {isCoachWorkspaceView ? (
         <aside
           aria-label="Coach Studio Navigation"
           className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-[var(--border-subtle)] bg-[var(--bg-card)]/95 backdrop-blur-md justify-between print-hide"
@@ -2638,14 +2651,257 @@ export default function App() {
             </button>
           </div>
         </aside>
+      ) : (
+        <aside
+          aria-label={isAdultMode ? 'Runner Studio Navigation' : 'Athlete Navigation'}
+          className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-[var(--border-subtle)] bg-[var(--bg-card)]/95 backdrop-blur-md justify-between print-hide"
+        >
+          <div className="flex flex-col min-h-0 flex-1">
+            {/* Top Brand & Runner Block */}
+            <div className="bg-[var(--brand-primary)] text-[var(--brand-on-primary)] border-b-2 border-[var(--brand-accent)] px-4 py-3.5 space-y-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <TeamLogo settings={teamSettings} size="sm" />
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold tracking-tight truncate leading-tight">
+                    {currentAthlete.displayName}
+                  </div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand-accent)] mt-0.5 truncate">
+                    {isAdultMode ? 'Runner Studio' : teamSettings.teamName}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[var(--brand-accent)] text-[var(--brand-on-accent)] tabular-nums">
+                  {athleteMetricBadge}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/12 truncate max-w-[130px]">
+                  {currentGroupLabel}
+                  {isAdultMode ? '' : ' Group'}
+                </span>
+              </div>
+            </div>
+
+            {/* Navigation & Goal Race Card */}
+            <div className="p-3 space-y-4 flex-1 overflow-y-auto">
+              {isAdultMode && athleteGoalRaceCountdown ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('meets')}
+                  className="w-full text-left rounded-xl border border-[var(--brand-accent)]/40 bg-[var(--gold-soft)] p-3 space-y-1 hover:border-[var(--brand-accent)] transition"
+                >
+                  <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase text-[var(--brand-primary)] dark:text-[var(--brand-accent)]">
+                    <span className="flex items-center gap-1">
+                      <Flag className="w-3 h-3 text-[var(--brand-accent)]" />
+                      Goal Race
+                    </span>
+                    <span className="tabular-nums">
+                      {athleteGoalRaceCountdown.weeksUntil === 0
+                        ? 'Race Week!'
+                        : `${athleteGoalRaceCountdown.weeksUntil}w out`}
+                    </span>
+                  </div>
+                  <div className="text-xs font-bold truncate text-[var(--text-primary)]">
+                    {athleteGoalRaceCountdown.event.title}
+                  </div>
+                  <div className="text-[10px] text-[var(--text-secondary)] truncate tabular-nums">
+                    {athleteGoalRaceCountdown.event.eventDate}
+                    {athleteGoalRaceCountdown.event.goalTime
+                      ? ` • Goal ${athleteGoalRaceCountdown.event.goalTime}`
+                      : ''}
+                  </div>
+                </button>
+              ) : (
+                activeSeason?.name && (
+                  <div className="px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] flex items-center gap-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+                    <CalendarRange className="w-3.5 h-3.5 text-[var(--brand-accent)] shrink-0" />
+                    <span className="truncate">{activeSeason.name}</span>
+                  </div>
+                )
+              )}
+
+              <nav aria-label="Athlete training sections" className="space-y-1">
+                <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                  Training
+                </div>
+                {(
+                  [
+                    { id: 'schedule' as const, label: 'Schedule', icon: Calendar },
+                    { id: 'paces' as const, label: 'Paces', icon: Gauge },
+                    { id: 'progress' as const, label: 'Progress', icon: TrendingUp },
+                    {
+                      id: 'meets' as const,
+                      label: isAdultMode ? 'Goal Races' : 'Meets & Relays',
+                      icon: Flag,
+                    },
+                    { id: 'log' as const, label: 'Training Log', icon: ClipboardList },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition ${
+                        active
+                          ? 'bg-[var(--gold-soft)] text-[var(--brand-primary)] dark:text-[var(--brand-accent)] font-bold'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] font-semibold'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <nav aria-label="Athlete app settings" className="space-y-1">
+                <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                  App
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsInitialSubtab('account');
+                    setSettingsNavNonce(Date.now());
+                    setActiveTab('settings');
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition ${
+                    activeTab === 'settings'
+                      ? 'bg-[var(--gold-soft)] text-[var(--brand-primary)] dark:text-[var(--brand-accent)] font-bold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] font-semibold'
+                  }`}
+                >
+                  <SettingsIcon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Settings</span>
+                </button>
+              </nav>
+            </div>
+          </div>
+
+          {/* Bottom Utility Rail */}
+          <div className="border-t border-[var(--border-subtle)] p-3 space-y-2">
+            <button
+              type="button"
+              onClick={() =>
+                setLogModalState({ open: true, workout: null, existingLog: null })
+              }
+              className="w-full h-9 px-3 rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs hover:opacity-95 transition"
+            >
+              <Plus className="w-3.5 h-3.5 text-[var(--brand-accent)] shrink-0" />
+              <span>{isAdultMode ? 'Log Run' : 'Log Workout'}</span>
+            </button>
+
+            {isCoach && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('coach')}
+                className="w-full h-9 px-3 rounded-xl bg-[var(--brand-accent)] text-[var(--brand-on-accent)] text-xs font-extrabold flex items-center justify-between gap-2 transition"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Coach Studio</span>
+                </span>
+                {coachAlertCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--rose)] text-white tabular-nums shrink-0">
+                    {coachAlertCount}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {!isSupabaseConfigured && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextRole = demoRole === 'coach' ? 'athlete' : 'coach';
+                  setDemoRole(nextRole);
+                  saveDemoIdentity({
+                    role: nextRole,
+                    athleteId: demoAthleteId,
+                    programId: demoProgramId,
+                  });
+                  setActiveTab(nextRole === 'athlete' ? 'schedule' : 'coach');
+                }}
+                className="w-full h-8 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] hover:border-[var(--brand-accent)] text-[11px] font-semibold text-[var(--text-secondary)] truncate transition"
+              >
+                Switch to Demo Coach
+              </button>
+            )}
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSupabaseConfigured && session?.user) {
+                    void refreshFromCloud(session.user.id);
+                  } else {
+                    setSettingsInitialSubtab('account');
+                    setSettingsNavNonce(Date.now());
+                    setActiveTab('settings');
+                  }
+                }}
+                className="flex-1 h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[11px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5 truncate hover:border-[var(--brand-accent)] transition"
+              >
+                {!isSupabaseConfigured ? (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--brand-accent)] shrink-0" />
+                    <span className="truncate">Demo Mode</span>
+                  </>
+                ) : syncStatus === 'offline' ? (
+                  <>
+                    <WifiOff className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
+                    <span className="truncate">Offline</span>
+                  </>
+                ) : syncStatus === 'syncing' ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 text-[var(--brand-accent)] animate-spin shrink-0" />
+                    <span className="truncate">Syncing...</span>
+                  </>
+                ) : syncStatus === 'error' ? (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5 text-[var(--rose)] shrink-0" />
+                    <span className="truncate text-[var(--rose)]">Sync Error</span>
+                  </>
+                ) : (
+                  <>
+                    <Cloud className="w-3.5 h-3.5 text-[var(--emerald)] shrink-0" />
+                    <span className="truncate">
+                      {pendingOpsCount > 0 ? `${pendingOpsCount} pending` : 'Synced'}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                aria-label="Toggle light or dark theme"
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] hover:border-[var(--brand-accent)] flex items-center justify-center text-[var(--text-secondary)] shrink-0 transition"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-3.5 h-3.5 text-[var(--brand-accent)]" />
+                ) : (
+                  <Moon className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowWhatsNew(true)}
+              className="w-full text-center text-[10px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] pt-0.5 transition"
+            >
+              {PLATFORM_NAME} &bull; v{LATEST_RELEASE.version}
+            </button>
+          </div>
+        </aside>
       )}
 
       {/* Top Header */}
-      <header
-        className={`${
-          isCoachWorkspaceView ? 'lg:hidden ' : ''
-        }sticky top-0 z-30 bg-[var(--brand-primary)] text-[var(--brand-on-primary)] border-b-2 border-[var(--brand-accent)] safe-top`}
-      >
+      <header className="lg:hidden sticky top-0 z-30 bg-[var(--brand-primary)] text-[var(--brand-on-primary)] border-b-2 border-[var(--brand-accent)] safe-top">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <TeamLogo settings={teamSettings} size="sm" />
@@ -2756,15 +3012,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main
-        className={`flex-1 w-full ${
-          isCoachWorkspaceView
-            ? 'max-w-[1440px] mx-auto px-4 lg:px-8 py-4 lg:py-6 space-y-4 lg:space-y-5'
-            : activeTab === 'coach'
-              ? 'max-w-7xl mx-auto px-4 py-4 space-y-4'
-              : 'max-w-5xl mx-auto px-4 py-4 space-y-4'
-        }`}
-      >
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 lg:px-8 py-4 lg:py-6 space-y-4 lg:space-y-5">
         {swUpdateReady && (
           <div className="rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] px-4 py-3 flex items-center justify-between gap-2 shadow-md">
             <span className="text-xs font-medium">A new version of {PLATFORM_NAME} is ready.</span>
@@ -2922,10 +3170,11 @@ export default function App() {
             key={currentAthlete.id}
             season={activeSeason}
             athlete={currentAthlete}
-            workouts={seasonWorkouts}
+            workouts={isAdultMode ? programWorkouts : seasonWorkouts}
             workoutLogs={programLogs}
             routines={effectiveRoutines}
             vdotEntry={activeVdotEntry}
+            vdotTable={dataset.vdotTable}
             weatherByDate={weatherByDate}
             todayIso={todayIso}
             events={programEvents}
@@ -2991,6 +3240,7 @@ export default function App() {
             trainingBands={teamSettings.trainingBands}
             coachingMode={teamSettings.coachingMode}
             teamName={teamSettings.teamName}
+            showDesktopHeader={true}
             onSaveRsvp={handleSaveEventRsvp}
             onOpenNewEvent={() => setEventModalState({ open: true, event: null })}
             onEditEvent={(evt) => setEventModalState({ open: true, event: evt })}
@@ -3164,11 +3414,7 @@ export default function App() {
       </main>
 
       {/* Bottom Tab Navigation (Role-Aware: Coach Workspace vs Athlete View) */}
-      <nav
-        className={`${
-          isCoachWorkspaceView ? 'lg:hidden ' : ''
-        }fixed bottom-0 inset-x-0 z-30 bg-[var(--bg-card)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] safe-bottom`}
-      >
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--bg-card)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] safe-bottom">
         {isCoachWorkspaceView ? (
           <div className="max-w-5xl mx-auto px-1 sm:px-2 py-1.5 grid grid-cols-5 sm:flex sm:justify-center sm:gap-4">
             <button
@@ -3402,11 +3648,7 @@ export default function App() {
 
       {/* Toast Confirmation */}
       {toastMsg && (
-        <div
-          className={`fixed bottom-20 ${
-            isCoachWorkspaceView ? 'lg:bottom-6 lg:left-[calc(50%+8rem)]' : ''
-          } left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[var(--brand-primary)] text-[var(--brand-on-primary)] text-xs font-semibold shadow-lg flex items-center gap-2 border border-[var(--brand-accent)]`}
-        >
+        <div className="fixed bottom-20 lg:bottom-6 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[var(--brand-primary)] text-[var(--brand-on-primary)] text-xs font-semibold shadow-lg flex items-center gap-2 border border-[var(--brand-accent)]">
           <CheckCircle2 className="w-4 h-4 text-[var(--brand-accent)]" />
           {toastMsg}
         </div>

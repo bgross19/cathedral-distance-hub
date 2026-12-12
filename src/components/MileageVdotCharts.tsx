@@ -34,7 +34,7 @@ export function MileageVdotCharts({ weeklySeries, vdotPoints }: MileageVdotChart
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Weekly Mileage / Sprint Volume Bar Chart */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 lg:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold flex items-center gap-1.5">
             <BarChart3 className="w-4 h-4 text-[var(--brand-accent)]" />
@@ -45,7 +45,7 @@ export function MileageVdotCharts({ weeklySeries, vdotPoints }: MileageVdotChart
           </span>
         </div>
 
-        <div className="h-36 flex items-end gap-1.5 pt-4">
+        <div className="h-36 lg:h-52 flex items-end gap-1.5 pt-4">
           {weeklySeries.map((wk) => {
             const pct = Math.max(4, Math.round((wk.miles / maxMiles) * 100));
             return (
@@ -71,7 +71,7 @@ export function MileageVdotCharts({ weeklySeries, vdotPoints }: MileageVdotChart
       </section>
 
       {/* VDOT Race Progression Line Chart */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 lg:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold flex items-center gap-1.5">
             <TrendingUp className="w-4 h-4 text-[var(--emerald)]" />
@@ -83,11 +83,11 @@ export function MileageVdotCharts({ weeklySeries, vdotPoints }: MileageVdotChart
         </div>
 
         {vdotPoints.length === 0 ? (
-          <div className="h-36 flex items-center justify-center text-xs text-[var(--text-muted)]">
+          <div className="h-36 lg:h-52 flex items-center justify-center text-xs text-[var(--text-muted)]">
             No race marks recorded yet.
           </div>
         ) : (
-          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-36 overflow-visible">
+          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-36 lg:h-52 overflow-visible">
             {/* Horizontal grid lines */}
             {[0, 0.5, 1].map((frac) => {
               const y = padY + frac * plotH;

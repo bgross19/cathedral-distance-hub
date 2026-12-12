@@ -41,6 +41,7 @@ interface EventsViewProps {
   coachingMode?: CoachingMode;
   trainingBands?: TrainingBand[];
   teamName?: string;
+  showDesktopHeader?: boolean;
   onSaveRsvp: (rsvp: EventRsvp) => void;
   onOpenNewEvent: () => void;
   onEditEvent: (evt: TeamEvent) => void;
@@ -57,6 +58,7 @@ export function EventsView({
   coachingMode = 'high_school',
   trainingBands = DEFAULT_TRAINING_BANDS,
   teamName,
+  showDesktopHeader = false,
   onSaveRsvp,
   onOpenNewEvent,
   onEditEvent,
@@ -125,8 +127,37 @@ export function EventsView({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-4 lg:space-y-5">
+      {showDesktopHeader && (
+        <div className="hidden lg:flex items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              {isAdult ? 'Goal Races' : 'Meets, Relays & Team Events'}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+              {isAdult
+                ? `${sortedEvents.length} scheduled target ${sortedEvents.length === 1 ? 'race' : 'races'} with goal times and countdowns.`
+                : `${sortedEvents.length} scheduled team meets, entries, travel schedules, and calendar exports.`}
+            </p>
+          </div>
+          {(isCoach || isAdult) && (
+            <button
+              type="button"
+              onClick={onOpenNewEvent}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] text-xs font-bold shrink-0"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 text-[var(--brand-accent)]" />
+              {isAdult ? 'Add Goal Race' : 'New Meet / Event'}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div
+        className={`${
+          showDesktopHeader ? 'lg:hidden ' : ''
+        }flex flex-wrap items-center justify-between gap-2`}
+      >
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)]">
             {isAdult
@@ -178,6 +209,13 @@ export function EventsView({
               No upcoming events scheduled. Expand Archived Events below to review past meets.
             </div>
           )}
+          <div
+            className={
+              expandedGridId
+                ? 'space-y-4'
+                : 'grid grid-cols-1 xl:grid-cols-2 gap-4 items-start'
+            }
+          >
           {upcomingEvents.map((evt) => {
             const myRsvp = myRsvpMap.get(evt.id);
             const rsvpsForEvt = eventRsvps.filter((r) => r.eventId === evt.id);
@@ -460,6 +498,7 @@ export function EventsView({
               </article>
             );
           })}
+          </div>
 
           {archivedEvents.length > 0 && (
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden">

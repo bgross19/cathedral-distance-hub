@@ -2,6 +2,16 @@ import type { ReleaseEntry } from '../types/domain';
 
 export const RELEASES: ReleaseEntry[] = [
   {
+    version: '1.28.0',
+    date: '2026-12-12',
+    title: 'Laptop-First Runner & Athlete Studio + Monthly Schedule Calendar',
+    highlights: [
+      'Added a persistent left-sidebar Runner & Athlete Studio on laptop and desktop screens (`>= 1024px`) with active Goal Race countdowns (adult coaching) or season badges, direct tab navigation, quick Log Run CTA, Coach Studio switcher, cloud sync status, and Light/Dark mode.',
+      'Upgraded Training Schedule with a Week | Month switcher: a 7-day horizontal Week Calendar with weekly planned-vs-logged volume KPIs, Selected Day inspector, and quick Pace Zones rail, plus a brand-new interactive Month Calendar with weekly mileage/completion rollups and sticky Day Inspector.',
+      'Upgraded Progress, Training Paces, Goal Races / Meets, and Training Log with multi-column desktop analytics grids, race & workout tables, 30-day volume metrics, and instant log search/filtering while preserving the phone-first mobile layout.',
+    ],
+  },
+  {
     version: '1.27.0',
     date: '2026-12-12',
     title: 'Laptop-First Coach Studio & Website Settings Redesign',

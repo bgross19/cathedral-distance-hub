@@ -143,11 +143,66 @@ export function ProgressView({
   }, [results, athlete.id, distFilter]);
 
   const maxWeekMeters = Math.max(400, ...weeklySeries.map((w) => w.meters));
+  const avgWeeklyMiles = useMemo(() => {
+    const activeWeeks = weeklySeries.filter((w) => w.miles > 0);
+    if (activeWeeks.length === 0) return 0;
+    const sum = activeWeeks.reduce((acc, w) => acc + w.miles, 0);
+    return Math.round((sum / activeWeeks.length) * 10) / 10;
+  }, [weeklySeries]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-5">
+      {/* Desktop Workspace Header */}
+      <div className="hidden lg:flex items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+            Training Progress &amp; Analytics
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+            {isAdult
+              ? '12-week mileage trends, running consistency, VDOT progression, and race PRs.'
+              : 'Season mileage or sprint load, 12-week consistency, personal records, and race progression.'}
+          </p>
+        </div>
+
+        {showSprintToggle && (
+          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setProgressFocus('sprint');
+                onChangeFocusMode?.('sprint');
+                setDistFilter('ALL');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                activeFocus === 'sprint'
+                  ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Sprints &amp; Hurdles
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setProgressFocus('distance');
+                onChangeFocusMode?.('distance');
+                setDistFilter('ALL');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                activeFocus === 'distance'
+                  ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Distance / Mileage
+            </button>
+          </div>
+        )}
+      </div>
+
       {showSprintToggle && (
-        <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 gap-1">
+        <div className="lg:hidden inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -181,8 +236,11 @@ export function ProgressView({
         </div>
       )}
 
+      {/* Hero Volume Card + 12-Week Consistency Heatmap */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
+      <div className="lg:col-span-7 flex flex-col">
       {activeFocus === 'sprint' ? (
-        <section className="rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] p-5 border-b-4 border-[var(--brand-accent)] shadow-md space-y-3">
+        <section className="flex-1 rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] p-5 lg:p-6 border-b-4 border-[var(--brand-accent)] shadow-md flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-accent)] flex items-center gap-1.5">
@@ -190,7 +248,7 @@ export function ProgressView({
                 {activeSeason?.name ?? 'Season'} Sprint Volume
               </span>
               <div className="flex items-baseline gap-2.5 mt-1">
-                <span className="text-3xl font-black tabular-nums">
+                <span className="text-3xl lg:text-4xl font-black tabular-nums">
                   {sprintVol.seasonMeters.toLocaleString()}m
                 </span>
                 <span className="text-xs text-slate-300 tabular-nums">
@@ -204,6 +262,33 @@ export function ProgressView({
                 Est. Top Speed: {flyMetrics.topSpeedMph} mph
               </span>
             )}
+          </div>
+
+          <div className="hidden sm:grid grid-cols-3 gap-2.5 pt-1">
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Streak
+              </p>
+              <p className="text-sm font-extrabold tabular-nums mt-0.5">
+                {consistency.currentWeeklyStreak}w active
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Career Total
+              </p>
+              <p className="text-sm font-extrabold tabular-nums mt-0.5">
+                {sprintVol.careerMeters.toLocaleString()}m
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Logged Sessions
+              </p>
+              <p className="text-sm font-extrabold tabular-nums mt-0.5">
+                {consistency.totalLoggedSessions} runs
+              </p>
+            </div>
           </div>
 
           <div className="space-y-1">
@@ -221,7 +306,7 @@ export function ProgressView({
         </section>
       ) : (
         /* Mileage Club Banner */
-        <section className="rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] p-5 border-b-4 border-[var(--brand-accent)] shadow-md space-y-3">
+        <section className="flex-1 rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-on-primary)] p-5 lg:p-6 border-b-4 border-[var(--brand-accent)] shadow-md flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-accent)] flex items-center gap-1.5">
@@ -229,7 +314,7 @@ export function ProgressView({
                 {activeSeason?.name ?? 'Season'} Mileage Club
               </span>
               <div className="flex items-baseline gap-2.5 mt-1">
-                <span className="text-3xl font-black tabular-nums">{mileageClub.seasonMiles}</span>
+                <span className="text-3xl lg:text-4xl font-black tabular-nums">{mileageClub.seasonMiles}</span>
                 <span className="text-xs text-slate-300">
                   season mi • {mileageClub.careerMiles} career logged mi
                 </span>
@@ -248,6 +333,33 @@ export function ProgressView({
             )}
           </div>
 
+          <div className="hidden sm:grid grid-cols-3 gap-2.5 pt-1">
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                12-Wk Avg
+              </p>
+              <p className="text-sm font-extrabold tabular-nums mt-0.5">
+                {avgWeeklyMiles} mi/wk
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Current Streak
+              </p>
+              <p className="text-sm font-extrabold tabular-nums mt-0.5">
+                {consistency.currentWeeklyStreak}w (Best {consistency.longestWeeklyStreak}w)
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Active Logs
+              </p>
+              <p className="text-sm font-extrabold tabular-nums mt-0.5">
+                {consistency.totalLoggedSessions} runs
+              </p>
+            </div>
+          </div>
+
           <div className="space-y-1">
             <div className="h-2.5 w-full rounded-full bg-white/15 overflow-hidden">
               <div
@@ -262,9 +374,13 @@ export function ProgressView({
           </div>
         </section>
       )}
+      </div>
 
       {/* 12-Week Consistency Heatmap */}
-      <ConsistencyHeatmap stats={consistency} />
+      <div className="lg:col-span-5">
+        <ConsistencyHeatmap stats={consistency} />
+      </div>
+      </div>
 
       {activeFocus === 'sprint' ? (
         <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
@@ -316,14 +432,16 @@ export function ProgressView({
         <MileageVdotCharts weeklySeries={weeklySeries} vdotPoints={vdotPoints} />
       )}
 
+      {/* Bottom 2-Column Desktop Analytics: Personal Records + Race History */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
       {/* Personal Records */}
       {distancePrs.length > 0 && (
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+        <section className="lg:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 lg:p-6 space-y-3">
           <h3 className="text-sm font-bold flex items-center gap-1.5">
             <Medal className="w-4 h-4 text-[var(--brand-accent)]" />
             Career Personal Records
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5">
             {distancePrs.map((pr) => (
               <div
                 key={pr.distance}
@@ -342,13 +460,17 @@ export function ProgressView({
         </section>
       )}
 
-      {/* Race History Table */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+      {/* Race History Table / Cards */}
+      <section
+        className={`${
+          distancePrs.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
+        } rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 lg:p-6 space-y-3`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)]">
             Race &amp; Time Trial History ({athleteResults.length})
           </h3>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {distanceChips.map((d) => (
               <button
                 key={d}
@@ -369,45 +491,95 @@ export function ProgressView({
         {athleteResults.length === 0 ? (
           <p className="text-xs text-[var(--text-muted)]">No matching race results found.</p>
         ) : (
-          <div className="space-y-2">
-            {athleteResults.map((r) => (
-              <div
-                key={r.id}
-                className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-bold truncate">{r.meetName}</span>
-                    {r.isPr && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--brand-accent)] text-[var(--brand-on-accent)]">
-                        PR
-                      </span>
-                    )}
-                    {!r.countForVdot && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-muted)]">
-                        Excluded VDOT
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                    {r.raceDate} • {r.distance}
-                    {r.teamPlace ? ` • Team #${r.teamPlace}` : ''}
-                  </p>
-                </div>
+          <>
+            <div className="hidden lg:block overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th className="px-3 py-2.5">Date</th>
+                    <th className="px-3 py-2.5">Meet / Race</th>
+                    <th className="px-3 py-2.5">Distance</th>
+                    <th className="px-3 py-2.5 text-right">Time</th>
+                    <th className="px-3 py-2.5 text-right">VDOT</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {athleteResults.map((r) => (
+                    <tr key={r.id} className="hover:bg-[var(--bg-input)]/60">
+                      <td className="px-3 py-2.5 tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                        {r.raceDate}
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-[var(--text-primary)]">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{r.meetName}</span>
+                          {r.isPr && (
+                            <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-[var(--brand-accent)] text-[var(--brand-on-accent)]">
+                              PR
+                            </span>
+                          )}
+                          {!r.countForVdot && (
+                            <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                              Excluded
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                        {r.distance}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-black tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+                        {r.formattedTime}
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                        {r.calculatedVdot != null && r.calculatedVdot > 0 ? r.calculatedVdot : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-black tabular-nums">{r.formattedTime}</p>
-                  <p className="text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
-                    {r.calculatedVdot != null && r.calculatedVdot > 0
-                      ? `VDOT ${r.calculatedVdot}`
-                      : 'Sprint / Hurdle'}
-                  </p>
+            <div className="lg:hidden space-y-2">
+              {athleteResults.map((r) => (
+                <div
+                  key={r.id}
+                  className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-bold truncate">{r.meetName}</span>
+                      {r.isPr && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--brand-accent)] text-[var(--brand-on-accent)]">
+                          PR
+                        </span>
+                      )}
+                      {!r.countForVdot && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                          Excluded VDOT
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                      {r.raceDate} • {r.distance}
+                      {r.teamPlace ? ` • Team #${r.teamPlace}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-black tabular-nums">{r.formattedTime}</p>
+                    <p className="text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
+                      {r.calculatedVdot != null && r.calculatedVdot > 0
+                        ? `VDOT ${r.calculatedVdot}`
+                        : 'Sprint / Hurdle'}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
+      </div>
     </div>
   );
 }
